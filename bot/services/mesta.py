@@ -8,8 +8,8 @@ from sqlalchemy.orm import joinedload
 
 from bot.database.models import PositionLog, SessionStatus, User, WorkSession
 from bot.utils.norm import NormStatus, evaluate_norm
-from bot.utils.time_fmt import now_dt, session_pause_seconds, session_work_seconds
-from bot.work_types import WorkType, minutes_per_position, no_open_work_error, open_session_error, work_label_title
+from bot.utils.time_fmt import as_utc_aware, now_dt, session_pause_seconds, session_work_seconds, to_local
+from bot.work_types import WorkType, minutes_per_position, no_open_work_error, normalize_work_type, open_session_error
 
 
 @dataclass
@@ -25,18 +25,14 @@ def _norm_for(ws: WorkSession, *, actual: int | None = None, end=None) -> NormSt
     work_min = work_sec / 60.0
     pause_min = pause_sec / 60.0
     pos = actual if actual is not None else ws.total_positions
-    mpp = minutes_per_position(ws.work_type or WorkType.inventarizatsiya)
+    mpp = minutes_per_position(normalize_work_type(ws.work_type))
     return evaluate_norm(pos, work_min, pause_minutes=pause_min, minutes_per_position=mpp)
 
 
 def _as_aware(dt):
     if dt is None:
         return None
-    if dt.tzinfo is None:
-        from bot.utils.time_fmt import tz
-
-        return dt.replace(tzinfo=tz())
-    return dt
+    return to_local(dt)
 
 
 def _close_pause(ws: WorkSession) -> None:
@@ -109,15 +105,14 @@ async def start_session(
 ) -> tuple[WorkSession | None, str]:
     existing = await get_open_session(session, telegram_id)
     if existing:
-        wt = existing.work_type or WorkType.inventarizatsiya
-        return None, open_session_error(wt)
+        return None, open_session_error(existing.work_type)
 
     user = await get_or_create_user(session, telegram_id, full_name)
     ws = WorkSession(
         user_id=user.id,
         started_at=now_dt(),
         status=SessionStatus.active,
-        work_type=str(work_type),
+        work_type=normalize_work_type(work_type).value,
         total_positions=0,
         total_pause_sec=0,
     )

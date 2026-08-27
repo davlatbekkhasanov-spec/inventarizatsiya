@@ -15,7 +15,7 @@ from bot.database.session import require_session_local
 from bot.services.mesta import get_open_session
 from bot.utils.time_fmt import session_pause_seconds, session_work_seconds
 from bot.utils.visual import clock_box, fmt_stopwatch
-from bot.work_types import WorkType, minutes_per_position, timer_header
+from bot.work_types import WorkType, minutes_per_position, normalize_work_type, timer_header
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +46,9 @@ class _TimerEntry:
 class LiveTimerService:
     def __init__(self) -> None:
         self._entries: dict[int, _TimerEntry] = {}
+
+    def is_running(self, tg_id: int) -> bool:
+        return tg_id in self._entries
 
     def _safe_name(self, name: str) -> str:
         return html.escape((name or "Noma'lum").strip() or "Noma'lum")
@@ -97,7 +100,7 @@ class LiveTimerService:
             work_sec=session_work_seconds(ws),
             pause_sec=session_pause_seconds(ws),
             paused=_paused(ws.status),
-            work_type=ws.work_type or WorkType.inventarizatsiya,
+            work_type=normalize_work_type(ws.work_type),
             tick=tick,
         )
 

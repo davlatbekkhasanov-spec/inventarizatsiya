@@ -8,12 +8,22 @@ PULAT_TG_ID = 7987730795
 CANONICAL_PULAT = "Rajabboev Pulat"
 SHOXIJAXON_TG_ID = 6706402440
 CANONICAL_SHOXIJAXON = "Ibodullaev Shoxijaxon"
+OXUNJON_TG_ID = 8663341753
+DAVLATBEK_ADMIN_ID = 1432810519
+DEFAULT_GROUP_ID = -1001877019294
 
 # Eski importlar (botlar ichidagi backward compat)
 TUVALOV_FARRUX_TG_ID = PULAT_TG_ID
 CANONICAL_TUVALOV = CANONICAL_PULAT
 OZODBEK_TG_ID = SHOXIJAXON_TG_ID
 CANONICAL_OZODBEK = CANONICAL_SHOXIJAXON
+
+BUILTIN_ADMIN_IDS: frozenset[int] = frozenset({DAVLATBEK_ADMIN_ID})
+
+# Eski tg_id → (yangi tg_id, kanonik ism)
+LEGACY_TG_ID_MAP: dict[int, tuple[int, str]] = {
+    5412958249: (OXUNJON_TG_ID, "Ravshanov Oxunjon"),
+}
 
 TUVALOV_LEGACY_NAMES: frozenset[str] = frozenset(
     {
@@ -65,7 +75,7 @@ PULAT_LEGACY_NAMES = PULAT_NAME_KEYS
 
 TG_EMPLOYEE: dict[int, str] = {
     SHOXIJAXON_TG_ID: CANONICAL_SHOXIJAXON,
-    5412958249: "Ravshanov Oxunjon",
+    OXUNJON_TG_ID: "Ravshanov Oxunjon",
     8547365654: "Ruziboev Sindor",
     6931958983: "Mustafoev Abdullo",
     6991673998: "Sagdullaev Yunus",
@@ -85,9 +95,9 @@ EMPLOYEE_NAME_ALIASES: dict[str, int] = {
     "Yadullaev Umid": SHOXIJAXON_TG_ID,
     "Samadov To'lqin": 6001619806,
     "Samadov Tulqin": 6001619806,
-    "Ravshanov Oxunjon": 5412958249,
-    "Oxunjon": 5412958249,
-    "Охунжон": 5412958249,
+    "Ravshanov Oxunjon": OXUNJON_TG_ID,
+    "Oxunjon": OXUNJON_TG_ID,
+    "Охунжон": OXUNJON_TG_ID,
     "Ravshanov Ziyodullo": 8440127425,
     "Ravshanov_Z_": 8440127425,
     "Mustafoev Abdullo": 6931958983,
@@ -224,6 +234,19 @@ def canonical_employee_name(name: str) -> str:
 
 def all_team_tg_ids() -> frozenset[int]:
     return frozenset(TG_EMPLOYEE.keys())
+
+
+def builtin_team_ids() -> frozenset[int]:
+    return frozenset(TG_EMPLOYEE.keys()) | BUILTIN_ADMIN_IDS
+
+
+def is_team_member(telegram_id: int | None) -> bool:
+    if not telegram_id:
+        return False
+    uid = int(telegram_id)
+    if uid in builtin_team_ids():
+        return True
+    return uid in LEGACY_TG_ID_MAP
 
 
 def operator_display_name(tg_id: int) -> str:

@@ -57,10 +57,12 @@ async def main() -> None:
     )
     me = await bot.get_me()
     log.info(
-        "Inventarizatsiya Bot @%s | group=%s | norm=%s min/pos | admins=%s",
+        "Inventarizatsiya Bot @%s | group=%s | inv=%s min/pos | prihod=%s min/pos | monitor=%s | admins=%s",
         me.username,
         settings.effective_group_chat_id() or "—",
         settings.minutes_per_position,
+        settings.minutes_per_position_prihod,
+        "on" if settings.monitor_enabled else "off",
         sorted(settings.admin_id_set()),
     )
     log.info(

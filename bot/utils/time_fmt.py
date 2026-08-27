@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 from bot.config import get_settings
 from bot.database.models import SessionStatus, WorkSession
 
+_UTC = ZoneInfo("UTC")
+
 
 def tz() -> ZoneInfo:
     try:
@@ -18,25 +20,33 @@ def now_dt() -> datetime:
     return datetime.now(tz())
 
 
+def as_utc_aware(dt: datetime) -> datetime:
+    """DB vaqti — naive bo'lsa UTC deb olinadi (Postgres timestamptz)."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=_UTC)
+    return dt.astimezone(_UTC)
+
+
+def to_local(dt: datetime) -> datetime:
+    return as_utc_aware(dt).astimezone(tz())
+
+
 def fmt_hm(dt: datetime) -> str:
-    return dt.astimezone(tz()).strftime("%H:%M")
+    return to_local(dt).strftime("%H:%M")
 
 
 def fmt_hms(dt: datetime) -> str:
-    return dt.astimezone(tz()).strftime("%H:%M:%S")
+    return to_local(dt).strftime("%H:%M:%S")
 
 
 def fmt_datetime(dt: datetime) -> str:
-    return dt.astimezone(tz()).strftime("%d.%m.%Y %H:%M")
+    return to_local(dt).strftime("%d.%m.%Y %H:%M")
 
 
 def elapsed_minutes(start: datetime, end: datetime | None = None) -> float:
-    end = end or now_dt()
-    if start.tzinfo is None:
-        start = start.replace(tzinfo=tz())
-    if end.tzinfo is None:
-        end = end.replace(tzinfo=tz())
-    return max(0.0, (end - start).total_seconds() / 60.0)
+    end_utc = as_utc_aware(end) if end else as_utc_aware(now_dt())
+    start_utc = as_utc_aware(start)
+    return max(0.0, (end_utc - start_utc).total_seconds() / 60.0)
 
 
 def fmt_minutes(m: float) -> str:
@@ -66,31 +76,21 @@ def fmt_clock_from_seconds(sec: float) -> str:
 
 
 def session_work_seconds(ws: WorkSession, end: datetime | None = None) -> float:
-    end = end or ws.finished_at or now_dt()
-    if ws.started_at.tzinfo is None:
-        start = ws.started_at.replace(tzinfo=tz())
-    else:
-        start = ws.started_at
-    if end.tzinfo is None:
-        end = end.replace(tzinfo=tz())
-    total = max(0.0, (end - start).total_seconds())
+    end_dt = end or ws.finished_at or now_dt()
+    start = as_utc_aware(ws.started_at)
+    end_utc = as_utc_aware(end_dt)
+    total = max(0.0, (end_utc - start).total_seconds())
     pause = float(ws.total_pause_sec or 0)
     if ws.paused_at and ws.status == SessionStatus.paused:
-        p = ws.paused_at
-        if p.tzinfo is None:
-            p = p.replace(tzinfo=tz())
-        pause += max(0.0, (now_dt() - p).total_seconds())
+        p = as_utc_aware(ws.paused_at)
+        pause += max(0.0, (as_utc_aware(now_dt()) - p).total_seconds())
     return max(0.0, total - pause)
 
 
 def session_pause_seconds(ws: WorkSession, end: datetime | None = None) -> float:
-    end = end or ws.finished_at or now_dt()
-    if ws.started_at.tzinfo is None:
-        start = ws.started_at.replace(tzinfo=tz())
-    else:
-        start = ws.started_at
-    if end.tzinfo is None:
-        end = end.replace(tzinfo=tz())
-    total = max(0.0, (end - start).total_seconds())
-    work = session_work_seconds(ws, end)
+    end_dt = end or ws.finished_at or now_dt()
+    start = as_utc_aware(ws.started_at)
+    end_utc = as_utc_aware(end_dt)
+    total = max(0.0, (end_utc - start).total_seconds())
+    work = session_work_seconds(ws, end_dt)
     return max(0.0, total - work)

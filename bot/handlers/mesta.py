@@ -40,6 +40,7 @@ from bot.work_types import (
     group_finished_message,
     group_started_message,
     minutes_per_position,
+    normalize_work_type,
     positions_question,
     work_label_title,
 )
@@ -61,8 +62,7 @@ def _keyboard_for_open(ws) -> object:
 
 
 def _work_type(ws) -> WorkType:
-    wt = ws.work_type or WorkType.inventarizatsiya
-    return WorkType.prihod if str(wt) == WorkType.prihod else WorkType.inventarizatsiya
+    return normalize_work_type(ws.work_type)
 
 
 async def _reply_open_session(
@@ -89,6 +89,17 @@ async def _reply_open_session(
 
     uid, _ = _user(message)
     kb = _keyboard_for_open(ws)
+    if bot and live_timer.is_running(uid):
+        await live_timer.refresh(bot, uid)
+        status = "⏸ pauzada" if ws.status == SessionStatus.paused else "▶️ ishlayapti"
+        wt = _work_type(ws)
+        await message.answer(
+            f"⚠️ <b>Ochiq {work_label_title(wt).lower()} ishingiz davom etmoqda</b> ({status}).\n"
+            "Sekundomer yangilandi.",
+            reply_markup=kb,
+        )
+        return
+
     if bot:
         name = ws.user.full_name if ws.user else "Noma'lum"
         timer_text = live_timer.render_ws(ws, name)

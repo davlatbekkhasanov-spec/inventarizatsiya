@@ -40,7 +40,9 @@ async function main() {
         environmentId: INV.environmentId,
         serviceId: INV.serviceId,
         variables: {
+          MINUTES_PER_POSITION: "2",
           MINUTES_PER_POSITION_PRIHOD: "3",
+          MONITOR_ENABLED: "0",
           TZ: "Asia/Tashkent",
         },
         replace: false,

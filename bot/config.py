@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     admin_ids: str = ""
     minutes_per_position: float = 2.0
     minutes_per_position_prihod: float = 3.0
+    monitor_enabled: bool = False
     monitor_interval_minutes: int = 15
+    monitor_max_reminders: int = 1
     tz: str = "Asia/Tashkent"
 
     @staticmethod
@@ -76,6 +78,16 @@ class Settings(BaseSettings):
             return n if n > 0 else 3.0
         except (TypeError, ValueError):
             return 3.0
+
+    @field_validator("monitor_enabled", mode="before")
+    @classmethod
+    def _monitor_enabled(cls, v: object) -> bool:
+        if v is None:
+            return False
+        s = str(v).strip().lower()
+        if not s:
+            return False
+        return s in ("1", "true", "yes", "on")
 
     yordamchi_hub_url: str = ""
     yordamchi_hub_secret: str = ""
