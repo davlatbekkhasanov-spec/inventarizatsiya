@@ -44,7 +44,14 @@ from bot.work_types import (
     positions_question,
     work_label_title,
 )
-from bot.yordamchi_push import push_to_yordamchi_hub, push_to_yordamchi_hub_background, today_iso
+from bot.yordamchi_push import (
+    push_session_end_background,
+    push_session_start_background,
+    push_session_update_background,
+    push_to_yordamchi_hub,
+    push_to_yordamchi_hub_background,
+    today_iso,
+)
 
 router = Router(name="mesta")
 log = logging.getLogger(__name__)
@@ -154,6 +161,13 @@ async def _start_work(
         return await message.answer(f"⚠️ {err}")
     assert ws
     full_name = ws.user.full_name if ws.user else name
+    act = "prihod" if work_type == WorkType.prihod else "invent"
+    push_session_start_background(
+        tg_id=uid,
+        bot_key="inventarizatsiya",
+        user_name=full_name,
+        activity_type=act,
+    )
     await send_group(bot, group_started_message(name=full_name, work_type=work_type))
     timer_text = live_timer.render_ws(ws, full_name)
     timer_msg = await message.answer(timer_text, reply_markup=worker_active_kb())
@@ -187,6 +201,15 @@ async def cmd_pause(message: Message, bot: Bot, db: AsyncSession) -> None:
         return await message.answer(f"⚠️ {err}")
     assert view
     await live_timer.refresh(bot, uid)
+    wt = _work_type(view.session)
+    act = "prihod" if wt == WorkType.prihod else "invent"
+    push_session_update_background(
+        tg_id=uid,
+        bot_key="inventarizatsiya",
+        user_name=view.user.full_name,
+        activity_type=act,
+        status="paused",
+    )
     await message.answer(
         "⏸ <b>Pauza</b>\n\nSekundomer to'xtadi. Davom etish uchun tugmani bosing.",
         reply_markup=worker_paused_kb(),
@@ -202,6 +225,15 @@ async def cmd_resume(message: Message, bot: Bot, db: AsyncSession) -> None:
         return await message.answer(f"⚠️ {err}")
     assert view
     await live_timer.refresh(bot, uid)
+    wt = _work_type(view.session)
+    act = "prihod" if wt == WorkType.prihod else "invent"
+    push_session_update_background(
+        tg_id=uid,
+        bot_key="inventarizatsiya",
+        user_name=view.user.full_name,
+        activity_type=act,
+        status="active",
+    )
     await message.answer(
         "▶️ <b>Davom etildi</b>\n\nSekundomer qayta ishlayapti.",
         reply_markup=worker_active_kb(),
@@ -251,8 +283,9 @@ async def finish_positions(message: Message, bot: Bot, db: AsyncSession, state: 
     )
     hub_summary = compact_hub_summary(ws, view.norm)
     await _push_hub(db, tg_id=uid, summary=hub_summary, session_id=ws.id)
+    act = "prihod" if wt == WorkType.prihod else "invent"
+    push_session_end_background(tg_id=uid, bot_key="inventarizatsiya", activity_type=act)
     await send_group(bot, group_finished_message(name=view.user.full_name, work_type=wt))
-    await send_group(bot, report)
     await message.answer(report, reply_markup=worker_idle_kb())
 
 
