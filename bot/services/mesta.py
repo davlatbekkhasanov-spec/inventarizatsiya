@@ -44,12 +44,15 @@ def _close_pause(ws: WorkSession) -> None:
 
 
 async def get_or_create_user(session: AsyncSession, telegram_id: int, full_name: str) -> User:
+    from bot.employee_registry import operator_display_name
+
+    full_name = operator_display_name(telegram_id, full_name)
     user = await session.scalar(select(User).where(User.telegram_id == telegram_id))
     if user:
         if full_name and user.full_name != full_name:
             user.full_name = full_name
         return user
-    user = User(telegram_id=telegram_id, full_name=full_name or "Noma'lum")
+    user = User(telegram_id=telegram_id, full_name=full_name or "Неизвестно")
     session.add(user)
     await session.flush()
     return user
@@ -127,9 +130,9 @@ async def pause_session(session: AsyncSession, telegram_id: int) -> tuple[Sessio
     if not ws:
         return None, no_open_work_error()
     if ws.status == SessionStatus.awaiting_positions:
-        return None, "Pozitsiya sonini kiriting."
+        return None, "Введите число позиций."
     if ws.status == SessionStatus.paused:
-        return None, "Allaqachon pauzada."
+        return None, "Уже на паузе."
 
     ws.status = SessionStatus.paused
     ws.paused_at = now_dt()
@@ -142,7 +145,7 @@ async def resume_session(session: AsyncSession, telegram_id: int) -> tuple[Sessi
     if not ws:
         return None, no_open_work_error()
     if ws.status != SessionStatus.paused:
-        return None, "Pauza yo'q."
+        return None, "Паузы нет."
 
     _close_pause(ws)
     ws.status = SessionStatus.active
@@ -168,11 +171,11 @@ async def complete_finish(
     session: AsyncSession, telegram_id: int, positions: int
 ) -> tuple[SessionView | None, str]:
     if positions <= 0:
-        return None, "Pozitsiya soni 0 dan katta bo'lishi kerak."
+        return None, "Число позиций должно быть больше 0."
 
     ws = await get_open_session(session, telegram_id)
     if not ws or ws.status != SessionStatus.awaiting_positions:
-        return None, "Yakunlash jarayoni topilmadi. «Yakunlash» tugmasini bosing."
+        return None, "Завершение не найдено. Нажмите «Завершить»."
 
     ws.total_positions = positions
     ws.status = SessionStatus.finished

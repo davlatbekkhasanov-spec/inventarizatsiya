@@ -25,6 +25,7 @@ def run():
         ("mpp_split", t.TestWorkTypeNorm().test_prihod_uses_3_min_norm),
         ("prihod_kaizen", t.TestWorkTypeNorm().test_invent_default_not_applied_to_prihod),
         ("hub_prihod", t.TestHubSummary().test_prihod_summary_prefix_and_norm),
+        ("hub_proverka", t.TestHubSummary().test_proverka_summary_prefix_and_norm),
         ("mon_off", t.TestMonitorConfig().test_monitor_disabled_by_default),
     ]
 

@@ -111,6 +111,32 @@ class TestHubSummary:
             assert "poz 10" in summary
             assert "ish 15:00" in summary
 
+    def test_proverka_summary_prefix_and_norm(self):
+        get_settings.cache_clear()
+        with patch.dict(
+            os.environ,
+            {
+                "MINUTES_PER_POSITION": "2",
+                "MINUTES_PER_POSITION_PRIHOD": "3",
+                "MINUTES_PER_POSITION_PROVERKA": "2",
+            },
+        ):
+            get_settings.cache_clear()
+            ws = _ws(
+                started_utc=datetime(2026, 8, 27, 6, 0, 0, tzinfo=UTC),
+                finished_utc=datetime(2026, 8, 27, 6, 10, 0, tzinfo=UTC),
+                work_type=WorkType.proverka,
+                positions=10,
+            )
+            from bot.work_types import minutes_per_position
+
+            assert minutes_per_position(WorkType.proverka) == 2.0
+            norm = _norm_for(ws, actual=10, end=ws.finished_at)
+            summary = compact_hub_summary(ws, norm)
+            assert summary.startswith("Проверка сборки:")
+            assert "poz 10" in summary
+            assert "ish 10:00" in summary
+
 
 class TestMonitorConfig:
     def test_monitor_disabled_by_default(self):

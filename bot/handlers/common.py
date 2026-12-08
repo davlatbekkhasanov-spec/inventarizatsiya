@@ -29,16 +29,18 @@ async def cmd_start(message: Message, bot: Bot, db: AsyncSession, state: FSMCont
 
     mpp = get_settings().minutes_per_position
     mpp_prihod = get_settings().minutes_per_position_prihod
+    mpp_proverka = get_settings().minutes_per_position_proverka
     await message.answer(
-        "👋 <b>Hisobchi Bot</b>\n\n"
-        f"📦 <b>Inventarizatsiya</b> — norma: <b>1 poz = {mpp:g} daqiqa</b>\n"
-        f"📥 <b>Prihod</b> — norma: <b>1 poz = {mpp_prihod:g} daqiqa</b>\n\n"
-        "<b>Jarayon:</b>\n"
-        "▶️ Inventarizatsiya yoki ▶️ Prihodni boshlash\n"
-        "⏸ Pauza → vaqt to'xtaydi\n"
-        "🏁 Yakunlash → nechta pozitsiya qilganingizni kiriting\n\n"
-        "Har tejalgan norma vaqtiga 1 ochko beriladi.\n\n"
-        "Admin: /stat_today · /stat_week · /stat_month",
+        "👋 <b>Бот учётчика</b>\n\n"
+        f"📦 <b>Инвентаризация</b> — норма: <b>1 поз = {mpp:g} мин</b>\n"
+        f"📥 <b>Приход</b> — норма: <b>1 поз = {mpp_prihod:g} мин</b>\n"
+        f"🔎 <b>Проверка сборки</b> — норма: <b>1 поз = {mpp_proverka:g} мин</b>\n\n"
+        "<b>Как работать:</b>\n"
+        "▶️ Инвентаризация / Приход / Проверка сборки\n"
+        "⏸ Пауза → таймер останавливается\n"
+        "🏁 Завершить → введите, сколько позиций сделали\n\n"
+        "За каждую сэкономленную норму времени даётся 1 очко.\n\n"
+        "Админ: /stat_today · /stat_week · /stat_month",
         reply_markup=worker_idle_kb(),
     )
 
@@ -49,8 +51,8 @@ async def cmd_reset(message: Message, bot: Bot, db: AsyncSession, state: FSMCont
     await live_timer.stop(uid)
     cleared = await cancel_open_sessions(db, uid)
     await state.clear()
-    extra = f" ({cleared} ta bekor qilindi)" if cleared else ""
+    extra = f" ({cleared} отменено)" if cleared else ""
     await message.answer(
-        f"🔄 Ochiq ishlar tozalandi{extra}. Endi «Inventarizatsiya» yoki «Prihodni boshlash» bosing.",
+        f"🔄 Открытые смены очищены{extra}. Нажмите «Инвентаризация», «Приход» или «Проверка сборки».",
         reply_markup=worker_idle_kb(),
     )

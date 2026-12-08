@@ -2,12 +2,19 @@ from __future__ import annotations
 
 from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
 
-BTN_START = "▶️ Boshlash"
-BTN_START_INV = "▶️ Inventarizatsiya"
-BTN_START_PRIHOD = "▶️ Prihodni boshlash"
-BTN_PAUSE = "⏸ Pauza"
-BTN_RESUME = "▶️ Davom etish"
-BTN_FINISH = "🏁 Yakunlash"
+BTN_START = "▶️ Начать"
+BTN_START_INV = "▶️ Инвентаризация"
+BTN_START_PRIHOD = "▶️ Начать приход"
+BTN_START_PROVERKA = "▶️ Проверка сборки"
+BTN_PAUSE = "⏸ Пауза"
+BTN_RESUME = "▶️ Продолжить"
+BTN_FINISH = "🏁 Завершить"
+
+BTN_START_INV_SET = {BTN_START, BTN_START_INV, "▶️ Boshlash", "▶️ Inventarizatsiya"}
+BTN_START_PRIHOD_SET = {BTN_START_PRIHOD, "▶️ Начать Приход", "▶️ Prihodni boshlash"}
+BTN_PAUSE_SET = {BTN_PAUSE, "⏸ Pauza"}
+BTN_RESUME_SET = {BTN_RESUME, "▶️ Davom etish"}
+BTN_FINISH_SET = {BTN_FINISH, "🏁 Yakunlash"}
 
 
 def worker_idle_kb() -> ReplyKeyboardMarkup:
@@ -15,6 +22,7 @@ def worker_idle_kb() -> ReplyKeyboardMarkup:
         keyboard=[
             [KeyboardButton(text=BTN_START_INV)],
             [KeyboardButton(text=BTN_START_PRIHOD)],
+            [KeyboardButton(text=BTN_START_PROVERKA)],
         ],
         resize_keyboard=True,
     )

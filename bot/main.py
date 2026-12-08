@@ -20,7 +20,7 @@ from bot.middlewares.db import DbSessionMiddleware
 from bot.services.hub_replay import list_unpushed_finishes, mark_hub_pushed
 from bot.services.mesta import list_active_sessions
 from bot.services.monitor import run_norm_monitor
-from bot.work_types import WorkType, normalize_work_type
+from bot.work_types import normalize_work_type, work_activity_type
 from bot.yordamchi_push import (
     hub_status_line,
     push_session_start_background,
@@ -63,7 +63,7 @@ async def main() -> None:
         open_views = await list_active_sessions(session)
         for v in open_views:
             wt = normalize_work_type(v.session.work_type)
-            act = "prihod" if wt == WorkType.prihod else "invent"
+            act = work_activity_type(wt)
             st = "paused" if v.session.status == SessionStatus.paused else "active"
             push_session_start_background(
                 tg_id=v.user.telegram_id,
@@ -106,9 +106,9 @@ async def main() -> None:
         upd = event.update
         try:
             if upd.message:
-                await upd.message.answer("⚠️ Ichki xato. Qayta urinib ko'ring.")
+                await upd.message.answer("⚠️ Внутренняя ошибка. Попробуйте ещё раз.")
             elif upd.callback_query:
-                await upd.callback_query.answer("Xato", show_alert=True)
+                await upd.callback_query.answer("Ошибка", show_alert=True)
         except Exception:
             pass
         return True
