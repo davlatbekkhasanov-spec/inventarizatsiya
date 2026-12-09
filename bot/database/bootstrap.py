@@ -142,3 +142,13 @@ async def sync_admins_from_env() -> None:
             if not exists:
                 session.add(Admin(telegram_id=tid))
         await session.commit()
+
+
+async def sync_team_users() -> None:
+    from bot.database.session import require_session_local
+    from bot.database.team_users import ensure_canonical_team_users, migrate_legacy_tg_ids
+
+    factory = require_session_local()
+    async with factory() as session:
+        await migrate_legacy_tg_ids(session)
+        await ensure_canonical_team_users(session)

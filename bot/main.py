@@ -11,7 +11,7 @@ from aiogram.types import ErrorEvent
 from sqlalchemy import text
 
 from bot.config import get_settings
-from bot.database.bootstrap import run_migrations, setup_database, sync_admins_from_env
+from bot.database.bootstrap import run_migrations, setup_database, sync_admins_from_env, sync_team_users
 from bot.database.session import require_session_local
 from bot.database.models import SessionStatus
 from bot.handlers import setup_routers
@@ -44,6 +44,7 @@ async def main() -> None:
             db_url, _ = await setup_database()
             run_migrations(db_url)
             await sync_admins_from_env()
+            await sync_team_users()
             last_exc = None
             break
         except Exception as exc:
