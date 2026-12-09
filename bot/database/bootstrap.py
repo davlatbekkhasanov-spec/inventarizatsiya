@@ -84,24 +84,27 @@ def run_migrations(url: str) -> None:
         raise RuntimeError(f"Migration DB ulanmadi: {last_err}")
 
     cfg = Config("alembic.ini")
+    _apply_schema_patches(engine)
     try:
         with engine.connect() as conn:
-            has_users = conn.execute(text("SELECT to_regclass('public.users')")).scalar()
-            has_ver = conn.execute(text("SELECT to_regclass('public.alembic_version')")).scalar()
-        if has_users and not has_ver:
-            command.stamp(cfg, "001")
-            log.info("Alembic stamped 001 (mavjud jadval)")
-        command.upgrade(cfg, "head")
-        log.info("Alembic upgrade head OK")
+            has_users = bool(conn.execute(text("SELECT to_regclass('public.users')")).scalar())
+            has_ver = bool(conn.execute(text("SELECT to_regclass('public.alembic_version')")).scalar())
+        if has_users:
+            if not has_ver:
+                command.stamp(cfg, "001")
+                log.info("Alembic stamped 001 (mavjud jadval)")
+            log.info("Mavjud DB — Alembic o'tkazib yuborildi (schema patches yetarli)")
+        else:
+            command.upgrade(cfg, "head")
+            log.info("Alembic upgrade head OK")
     except Exception as exc:
         last_err = exc
-        log.warning("Alembic upgrade failed: %s", exc)
+        log.warning("Alembic migrate failed: %s", exc)
         try:
             Base.metadata.create_all(engine)
         except Exception as exc2:
             log.warning("create_all fallback failed: %s", exc2)
 
-    _apply_schema_patches(engine)
     engine.dispose()
 
 
