@@ -26,7 +26,15 @@ _PRIORITY_TG_IDS = (
 async def find_user_by_telegram_variants(session: AsyncSession, telegram_id: int):
     from bot.database.models import User
 
+    canon = canonical_tg_id(telegram_id)
+    if canon is not None:
+        user = await session.scalar(select(User).where(User.telegram_id == int(canon)))
+        if user:
+            return user
+
     for tid in sorted(tg_id_lookup_variants(telegram_id)):
+        if canon is not None and int(tid) == int(canon):
+            continue
         user = await session.scalar(select(User).where(User.telegram_id == tid))
         if user:
             return user
